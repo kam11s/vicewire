@@ -16,9 +16,9 @@ button{cursor:pointer}button.warn{border-color:var(--pink);color:var(--pink)}
 .muted{color:var(--muted);font-size:13px}#err{color:var(--pink);min-height:1.4em}
 </style></head><body>
 <h1>Last Free Roam moderation</h1>
-<p>Hide or delete tips, CityComs posts and replies. Three reports hide something until you look at it.</p>
+<p>Visit totals, plus hide or delete tips, CityComs posts and replies. Three reports hide something until you look at it.</p>
 <form id="login" class="row"><input id="key" type="password" placeholder="Moderation passphrase" autocomplete="current-password"><button>Open</button></form>
-<div id="err"></div><h2>Tip board</h2><div id="tips"></div><h2>CityComs</h2><div id="voice" class="muted"></div><div id="list"></div>
+<div id="err"></div><h2>Visitors, last 30 days</h2><div id="visits" class="muted"></div><h2>Tip board</h2><div id="tips"></div><h2>CityComs</h2><div id="voice" class="muted"></div><div id="list"></div>
 <script>
 const $=s=>document.querySelector(s);let key=sessionStorage.getItem("vw-mod")||"";
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -39,6 +39,11 @@ async function load(){if(!key)return;$("#err").textContent="";
   (r.reports?'<span class="tag bad">'+r.reports+' reports</span>':'')+'</div><div>'+esc(r.text)+'</div><div class="row" style="margin-top:6px">'+
   (r.hidden?'<button data-k="reply" data-a="show" data-id="'+r.id+'">Show</button>':'<button data-k="reply" data-a="hide" data-id="'+r.id+'">Hide</button>')+
   '<button class="warn" data-k="reply" data-a="delete" data-id="'+r.id+'">Delete</button></div></div>').join("")+'</div>').join(""):'<p>No posts up right now.</p>';
+ const vs=d.visits||{on:false};const lst=a=>a&&a.length?a.map(x=>esc(x.key)+" "+x.n).join(", "):"none yet";
+ const tot=vs.on?vs.days.reduce((a,x)=>a+x.n,0):0;
+ $("#visits").innerHTML=!vs.on?"<p>The visit counter is not connected.</p>":"<p><b>"+tot+"</b> page views. Today "+(vs.days[0]?vs.days[0].n:0)+".</p>"+
+  "<p>By day: "+(vs.days.length?vs.days.map(x=>esc(x.day.slice(5))+" "+x.n).join(", "):"none yet")+"</p>"+
+  "<p>Came from: "+lst(vs.ref)+"</p><p>Device: "+lst(vs.device)+"</p><p>Country: "+lst(vs.country)+"</p><p>Tabs opened: "+lst(vs.tab)+"</p>";
  const bd=d.board||{on:false,tips:[]};
  $("#tips").innerHTML=!bd.on?'<p>The tip board is not connected.</p>':bd.tips.length?bd.tips.map(t=>'<div class="card'+(t.hidden?' hidden':'')+'"><div class="row">'+
   '<span class="tag">Chapter '+esc(t.chapter)+'</span>'+(t.hidden?'<span class="tag bad">hidden</span>':'')+(t.reports?'<span class="tag bad">'+t.reports+' reports</span>':'')+

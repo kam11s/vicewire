@@ -11,6 +11,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { MOD_PAGE } from "./mod-page.js";
 import { handleBoard, modTips, modTipAction } from "./board.js";
+import { handleHit, visitStats } from "./visits.js";
 
 export const PLATFORMS = ["PS5", "Xbox Series X|S"];
 export const CHAPTERS = ["Chapter 1", "Chapter 2", "Chapter 3", "Chapter 4", "Chapter 5", "After the story"];
@@ -124,6 +125,9 @@ export default {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin");
     const allowed = origin && originsOf(env).includes(origin) ? origin : null;
+
+    // Private visit counter (D1). Answers 204 with no body.
+    if (url.pathname === "/board/hit") return handleHit(request, env);
 
     // Tip board (D1). It handles its own CORS.
     if (url.pathname.startsWith("/board/")) return handleBoard(request, env);
@@ -475,6 +479,7 @@ export class Hub extends DurableObject {
         })),
         voice: { on: this.voiceOn(), joinsToday: this.joinsToday(), cap: parseInt(this.env.VOICE_DAILY_JOINS || "500", 10) },
         board: await modTips(this.env),
+        visits: await visitStats(this.env),
       });
     }
     if (request.method === "POST" && b && b.kind === "tip") {
